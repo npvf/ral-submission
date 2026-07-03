@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Neural Process Vector Fields for Online Adaptation of Latent Dynamical Systems</title>
+
+  <link rel="stylesheet" href="style.css" />
+
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      }
+    };
+  </script>
+  
+  <script
+    async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+  </script>
+
+</head>
+
+<body>
+  <main class="container">
+
+    <header>
+      <h1>Neural Process Vector Fields for Online Adaptation of Latent Dynamical Systems</h1>
+
+      <p class="subtitle">
+        Anonymous supplementary website for IEEE RA-L submission
+      </p>
+
+      <p class="keywords">
+        <strong>Keywords:</strong>
+        amortized inference, neural process, dynamical systems, neural ODE,
+        shared autonomy, teleoperation
+      </p>
+    </header>
+
+    <section>
+      <h2>Abstract</h2>
+
+      <p>
+        Dynamical systems are widely used to represent physical motions because
+        they are interpretable, well understood, and naturally support the
+        incorporation of structural priors such as stabilizing attractors into
+        predictions. Classical motion-learning approaches such as movement
+        primitives effectively model structured dynamical systems but have
+        limited capacity for online adaptation, whereas modern deep generative
+        models learn expressive conditional trajectory distributions without
+        naturally supporting dynamical-system structure.
+      </p>
+
+      <p>
+        We introduce Neural Process Vector Fields (NPVF), a
+        neural-process-based generative framework for online motion adaptation
+        that augments deep generative models with dynamical-system structure.
+        Our model performs amortized inference over vector field functions,
+        enabling online adaptation as new observations arrive while maintaining
+        uncertainty estimates over the entire state space. By decoupling
+        conditioning from prediction, the model supports supervision and
+        trajectory rollout from arbitrary states rather than only along
+        demonstrated trajectories.
+      </p>
+
+      <p>
+        We leverage these properties to incorporate dynamical-system structure
+        through attractors, sinks, and integrators, while enabling asynchronous
+        inference and planning for real-time deployment. Compared to an
+        otherwise identical autoregressive baseline, NPVF achieves
+        order-of-magnitude improvements in long-horizon prediction accuracy,
+        while its decoupled architecture enables constant-complexity
+        vector-field evaluation throughout trajectory rollout, yielding up to
+        40× faster planning for 10s horizons.
+      </p>
+
+      <p>
+        Finally, we evaluate NPVF on unseen teleoperation tasks sampled from the
+        training distribution in simulation and on a leader-follower setup using
+        two 7-degree-of-freedom robotic manipulators. Simulation results show
+        that online estimates of information gain can be used to regulate
+        assistance and improve performance, while physical experiments
+        demonstrate convergence of the inferred dynamics following communication
+        loss and the benefits of the model for network-aware shared autonomy
+        across different network conditions.
+      </p>
+    </section>
+
+    <section>
+      <h2>Method Overview</h2>
+
+      <figure>
+        <img src="assets/ral_fig_1.svg" alt="Overview of the Neural Process Vector Field model" />
+        <figcaption>
+          Overview of the proposed neural process vector-field model. An
+          observed motion history is encoded into an amortized posterior over
+          latent variables, inducing a posterior over vector fields that can be
+          queried at arbitrary states and integrated to generate predicted
+          trajectories.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- <section>
+      <h2>Asynchronous Inference and Planning</h2>
+
+      <figure>
+        <img src="assets/async_timeline.svg" alt="Asynchronous inference and planning timeline" />
+        <figcaption>
+          Encoder updates use past state history to produce latent updates,
+          while the planner runs at a higher frequency using the most recent
+          available latent vector and the current state.
+        </figcaption>
+      </figure>
+    </section> -->
+
+    <section>
+        <h2>Examples of Vector Field Adaptation and Posterior Evolution</h2>
+      
+        <p>
+          These examples illustrate how the mean inferred posterior vector field adapts
+          as more history becomes available. The <b>information throughput spikes at the start
+          of the turn when the scale of the letter becomes identifiable </b> (upper plot), while the posterior
+          uncertainty alone behaves unintuitively (upper plot).
+        </p>
+      
+        <div class="video-card video-card-large">
+      
+          <h3>Small-Scale Motion</h3>
+      
+          <video controls preload="metadata">
+            <source src="assets/project_website_task1_vector_field_small.mp4" type="video/mp4">
+          </video>
+      
+          <!-- <p class="video-description">
+            Posterior evolution and online adaptation of the inferred vector field for
+            a small-scale motion.
+          </p> -->
+      
+        </div>
+      
+        <div class="video-card video-card-large">
+      
+          <h3>Large-Scale Motion</h3>
+      
+          <video controls preload="metadata">
+            <source src="assets/project_website_task1_vector_field_large.mp4" type="video/mp4">
+          </video>
+      
+          <!-- <p class="video-description">
+            Posterior evolution and vector-field adaptation for a large-scale motion,
+            illustrating convergence toward the correct latent dynamics.
+          </p> -->
+      
+        </div>
+        </section>
+        <section>
+
+        <h2>3D vector field with integrator</h2>
+
+        <div class="video-card video-card-large">
+      
+
+            <p>
+                Example of posterior mean vector field evolution with integrator augmentation. The vector field
+                is plotted in a neighborhood of the conditioned and predicted trajectory, with color
+                showing the integrator value.
+            </p>
+        
+            <video controls preload="metadata">
+              <source src="assets/project_website_task2_field.mp4" type="video/mp4">
+            </video>
+        
+            <!-- <p class="video-description">
+              
+            </p> -->
+        
+          </div>
+      
+      </section>
+
+    <section>
+        <h2>Simulation Examples</h2>
+      
+        <p>
+          Example sessions of a user interacting with an 80hz real-time point mass simulator under 
+          600ms communication delay. The <b>encoder, planner and simulator are executed asynchronously</b> 
+          on separate CPU threads utilizing a shared memory communication model.
+        </p>
+
+        <h3 style="margin-top:48px;">Autonomous motion completion</h3>
+
+        <p>
+            Comparison of switching to full autonomy for large- and small-scale reference motions. 
+            User's provided motion is shown in black, autonomous completion in green, and reference
+            provided to user in dark green.
+        </p>
+        
+          <div class="video-grid">
+        
+            <div class="video-card">
+        
+              <video controls preload="metadata">
+                <source src="assets/hard_switching_large.mp4" type="video/mp4">
+              </video>
+        
+              <p class="video-description">
+                Large-scale trajectory.
+              </p>
+        
+            </div>
+        
+            <div class="video-card">
+        
+                <video controls preload="metadata">
+                    <source src="assets/hard_switching_small.mp4" type="video/mp4">
+                </video>
+        
+                <p class="video-description">
+                    Small-scale trajectory.
+                </p>
+        
+                </div>
+        
+            </div>
+      
+        <div class="video-card">
+      
+          <h3>Constrained shared autonomy</h3>
+
+          <p>
+            The user starts a g-clef drawing 
+            task with full manual control (black trajectory) after which the system is switched 
+            to shared autonomy mode (green trajectory). The posterior mean prediction is 
+            shown in orange. This example additionally shows how long-horizon (20s)
+            plans updated at a high frequency (>15Hz) can be utilized for obstacle avoidance.
+            The constrained shared autonomy problem is solved using OSQP.
+          </p>
+      
+          <video controls preload="metadata">
+            <source src="assets/g_cleff_simulation.mp4" type="video/mp4">
+            Your browser does not support HTML5 video.
+          </video>
+      
+        </div>
+      
+    </section>
+
+    <section id="user-model-details">
+        <h2>User model details</h2>
+      
+        <p>
+          To evaluate shared autonomy under communication delay in a repeatable way, we simulate the leader using a boundedly rational user model. The model is not intended to be a complete cognitive model of human teleoperation. Instead, it captures the key qualitative effect needed for the experiments: as feedback delay increases, the user must act from an increasingly uncertain estimate of the robot state, which leads to tracking errors such as overshoot and oscillation.
+        </p>
+      
+        <p>
+          The simulated system is a point-mass double integrator with state
+          \(x_t = [p_x, v_x, p_y, v_y]^\top\) and control input
+          \(u_t = [u_x, u_y]^\top\). At each simulation step, the user does not observe the current state directly. Instead, a perceived delay is sampled by adding Gaussian jitter to the nominal delay,
+          \[
+            d_{\mathrm{sampled}} = d_{\mathrm{nominal}} + \epsilon_d,
+            \qquad \epsilon_d \sim \mathcal{N}(0,\sigma_d^2).
+          \]
+          The corresponding delayed state is retrieved from a state buffer.
+        </p>
+      
+        <p>
+          To compensate for the delay, the user model performs approximate forward simulation from the delayed observation to the present. It replays the actions that it believes were executed since the delayed observation, but corrupts those actions with Gaussian motor-memory noise. During the internal rollout, Gaussian process noise is also added to the predicted state:
+          \[
+            \hat{x}_{k+1} = A_d \hat{x}_k + B_d (u_k + \epsilon_u) + \epsilon_x .
+          \]
+          Here, \(A_d\) and \(B_d\) are the discrete double-integrator dynamics, \(\epsilon_u\) represents imperfect memory of past actions, and \(\epsilon_x\) represents uncertainty in the internal prediction model. This produces a current belief state \(\hat{x}_t\), which becomes less accurate as delay and jitter increase.
+        </p>
+      
+        <p>
+          Given this belief state, the user selects controls using a finite-horizon model predictive controller. The MPC tracks the known reference trajectory over a horizon of 30 simulation steps while respecting input bounds:
+          \[
+            \min_{\{u_k\}}
+            \sum_{k=0}^{N-1}
+            (x_k - x_k^{\mathrm{ref}})^\top Q (x_k - x_k^{\mathrm{ref}})
+            + u_k^\top R u_k .
+          \]
+          The first optimized control is applied, then passed through the same delayed-command channel used in the simulator. Thus, the executed command can lag behind the user's intended command, reproducing the degradation expected under delayed teleoperation.
+        </p>
+      
+        <p>
+          In practice, this model creates increasingly difficult tracking behavior as communication quality worsens or as the reference trajectory becomes faster. Short delays allow the internal state estimate to remain close to the true state, while larger delays increase the mismatch between intended and executed motion. This provides a controlled way to test whether the follower can infer the user's intent and improve tracking through shared autonomy.
+        </p>
+      
+      </section>
+
+  </main>
+</body>
+</html>
